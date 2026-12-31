@@ -16,9 +16,9 @@ export default function AboutPage() {
       bio: "Leads our development team and builds the core infrastructure that makes InfinityAI possible, working across both frontend and backend technologies.",
       image: "👨‍💻",
       links: {
-        linkedin: "https://linkedin.com/jayesh",
-        github: "https://github.com/jayesh",
-        website: "https://jayesh.com",
+        linkedin: "https://linkedin.com/in/jayesh-rl",
+        github: "https://github.com/Aspect022",
+        website: "https://jayeshrl.vercel.app",
       },
     },
     {
@@ -27,11 +27,7 @@ export default function AboutPage() {
       role: "AI/ML Agentic Orchestration",
       bio: "Specializes in AI and machine learning systems, designing the intelligent agent workflows that power our multi-agent collaboration system.",
       image: "🤖",
-      links: {
-        linkedin: "https://linkedin.com/rajath",
-        github: "https://github.com/rajath",
-        website: "https://rajath.com",
-      },
+      links: null,
     },
   ]
 
@@ -44,7 +40,7 @@ export default function AboutPage() {
         {/* About Us Section */}
         <div className="mb-20 max-w-3xl mx-auto">
           <p className="text-text-secondary text-lg leading-relaxed text-center">
-            InfinityAI is an innovative platform powered by cutting-edge AI technology that transforms your ideas into comprehensive workflows. Our platform orchestrates a team of AI agents to collaboratively develop your concepts from initial ideas to fully-fledged applications, complete with wireframes, frontend, and backend code.
+            InfinityAI turns one sentence into a small working web app. Five AI agents each do one job, and the browser uses the result before the tester signs it off.
           </p>
         </div>
 
@@ -73,56 +69,31 @@ export default function AboutPage() {
                   {/* Image */}
                   <div className="text-6xl mb-4 text-center">{member.image}</div>
 
-                  {/* Info - Hide on hover */}
-                  <div
-                    className="transition-all duration-300"
-                    style={{
-                      opacity: hoveredMember === member.id ? 0 : 1,
-                      height: hoveredMember === member.id ? 0 : "auto",
-                      overflow: "hidden",
-                    }}
-                  >
+                  {/* Info */}
+                  <div>
                     <h3 className="text-xl font-bold text-white">{member.name}</h3>
                     <p className="text-cyan-400 text-sm mb-2">{member.role}</p>
                     <p className="text-text-secondary text-sm">{member.bio}</p>
                   </div>
 
-                  {/* Links - Show on hover */}
-                  <div
-                    className="flex gap-4 justify-center transition-all duration-300"
-                    style={{
-                      opacity: hoveredMember === member.id ? 1 : 0,
-                      visibility: hoveredMember === member.id ? "visible" : "hidden",
-                    }}
-                  >
-                    <Link
-                      href={member.links.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-3 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors"
-                      aria-label="LinkedIn profile"
-                    >
-                      <Linkedin className="w-5 h-5" />
-                    </Link>
-                    <Link
-                      href={member.links.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-3 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors"
-                      aria-label="GitHub profile"
-                    >
-                      <Github className="w-5 h-5" />
-                    </Link>
-                    <Link
-                      href={member.links.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-3 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors"
-                      aria-label="Personal website"
-                    >
-                      <Globe className="w-5 h-5" />
-                    </Link>
-                  </div>
+                  {member.links && (
+                    <div className="mt-5 flex justify-center gap-4">
+                      {([["LinkedIn", member.links.linkedin, Linkedin], ["GitHub", member.links.github, Github], ["Website", member.links.website, Globe]] as const).map(
+                        ([label, href, Icon]) => (
+                          <Link
+                            key={label}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-3 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors"
+                            aria-label={`${member.name} on ${label}`}
+                          >
+                            <Icon className="w-5 h-5" />
+                          </Link>
+                        ),
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

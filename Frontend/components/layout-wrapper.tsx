@@ -12,19 +12,18 @@ export function LayoutWrapper({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     {
-      label: "Learn",
+      label: "Studio",
+      bgColor: "#0f172a",
+      textColor: "#00d4ff",
+      links: [{ label: "Build an app", href: "/studio", ariaLabel: "Open the studio" }],
+    },
+    {
+      label: "How it works",
       bgColor: "#0f172a",
       textColor: "#00d4ff",
       links: [
-        { label: "Demo Video", href: "/learn", ariaLabel: "Watch demo video" },
-        { label: "Architecture", href: "/learn", ariaLabel: "View architecture" },
+        { label: "Step by step", href: "/learn", ariaLabel: "See how it works step by step" },
       ],
-    },
-    {
-      label: "Features",
-      bgColor: "#0f172a",
-      textColor: "#00d4ff",
-      links: [{ label: "Explore Features", href: "/features", ariaLabel: "Explore all features" }],
     },
     {
       label: "About",

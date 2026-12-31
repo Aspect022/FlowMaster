@@ -1,0 +1,312 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { AGENTS, type AgentId, type Work } from "@/lib/studio/agents"
+import { forViewing, tryApp } from "@/lib/studio/try-out"
+import css from "./studio.module.css"
+
+interface Example {
+  title: string
+  work: Work
+  seconds: Partial<Record<AgentId, number>>
+}
+
+const IDEAS = [
+  "Split a restaurant bill when everyone ate different things",
+  "A timer that makes me take breaks while studying",
+  "Keep track of who borrowed my books",
+]
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
+
+async function askAgent(agent: AgentId, work: Work) {
+  const response = await fetch("/api/agent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ agent, work }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error ?? "The server did not answer.")
+  return data.result
+}
+
+export function Studio() {
+  const [live, setLive] = useState<boolean>()
+  const [examples, setExamples] = useState<Example[]>([])
+  const [idea, setIdea] = useState("")
+  const [work, setWork] = useState<Work>()
+  const [now, setNow] = useState<AgentId>()
+  const [seconds, setSeconds] = useState<Example["seconds"]>({})
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState("")
+  const [view, setView] = useState<"app" | "first" | "code">("app")
+  const run = useRef(0)
+
+  useEffect(() => {
+    fetch("/api/agent").then((r) => r.json()).then((d) => setLive(d.live)).catch(() => setLive(false))
+    fetch("/studio/examples.json").then((r) => r.json()).then(setExamples).catch(() => {})
+    return () => void run.current++
+  }, [])
+
+  /** Runs the whole team. With an example, its saved answers are used and nothing is sent. */
+  async function start(startWork: Work, example?: Example) {
+    const id = ++run.current
+    let w = { ...startWork }
+    const times: Example["seconds"] = example ? {} : { ...seconds }
+    setError("")
+    setSaved(Boolean(example))
+    setView("app")
+    setWork(w)
+    setSeconds(times)
+    window.scrollTo({ top: 0 })
+    try {
+      for (const { id: agent } of AGENTS) {
+        if (w[agent]) continue
+        if (agent === "fix" && !w.test?.problems.length && !w.tryOut?.errors.length) break
+        setNow(agent)
+        const began = Date.now()
+        if (agent === "test" && !w.tryOut) {
+          w = { ...w, tryOut: await tryApp(w.build!) }
+          if (run.current !== id) return
+          setWork(w)
+        }
+        const answer = example ? (await wait(1600), example.work[agent]) : await askAgent(agent, w)
+        if (run.current !== id) return
+        w = { ...w, [agent]: answer }
+        if (agent === "fix") w.tryOutAfter = await tryApp(w.fix!)
+        if (run.current !== id) return
+        times[agent] = example?.seconds[agent] ?? Math.round((Date.now() - began) / 1000)
+        setWork(w)
+        setSeconds({ ...times })
+      }
+    } catch (e) {
+      if (run.current === id) setError(e instanceof Error ? e.message : "Something went wrong.")
+    }
+    if (run.current === id) setNow(undefined)
+  }
+
+  function leave() {
+    run.current++
+    setWork(undefined)
+    setNow(undefined)
+    setSeconds({})
+    setError("")
+  }
+
+  if (!work)
+    return (
+      <main className={css.start}>
+        <h1>Describe an app. Five agents build it.</h1>
+        <p className={css.lede}>
+          A lead, a product manager, a designer, an engineer and a tester each do their part. You get one working page you
+          can use and download.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (idea.trim() && live) start({ idea: idea.trim() })
+          }}
+        >
+          <label htmlFor="idea">Your idea</label>
+          <textarea
+            id="idea"
+            rows={3}
+            maxLength={600}
+            value={idea}
+            onChange={(e) => setIdea(e.target.value)}
+            placeholder="An app that…"
+          />
+          <div className={css.row}>
+            <button className={css.primary} disabled={!idea.trim() || !live}>
+              Build it
+            </button>
+            {live === false && <p>New builds are off here because this copy has no AI key. The saved builds below work.</p>}
+          </div>
+        </form>
+        {live && (
+          <div className={css.ideas}>
+            {IDEAS.map((i) => (
+              <button key={i} type="button" onClick={() => setIdea(i)}>
+                {i}
+              </button>
+            ))}
+          </div>
+        )}
+        {examples.length > 0 && (
+          <section className={css.examples}>
+            <h2>Watch a saved build</h2>
+            <ul>
+              {examples.map((x) => (
+                <li key={x.title}>
+                  <button type="button" onClick={() => start({ idea: x.work.idea }, x)}>
+                    <strong>{x.title}</strong>
+                    <span>{x.work.idea}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    )
+
+  const app = work.fix ?? work.build
+  const shown = view === "first" ? work.build : app
+  const done = !now && !error
+  const file = `${(work.lead?.name ?? "app").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html`
+
+  return (
+    <main className={css.room}>
+      <section className={css.team} aria-label="The team">
+        <button type="button" className={css.back} onClick={leave}>
+          New idea
+        </button>
+        <h1>{work.idea}</h1>
+        {saved && <p className={css.saved}>Saved build. The answers were made earlier with Claude. The app and its test run now.</p>}
+        <ol aria-live="polite">
+          {AGENTS.map((a) => {
+            const isDone = Boolean(work[a.id])
+            const skipped = done && !isDone
+            return (
+              <li key={a.id} data-agent={a.id} data-state={isDone ? "done" : now === a.id ? "now" : skipped ? "skipped" : "next"}>
+                <div className={css.who}>
+                  <strong>{a.name}</strong>
+                  {seconds[a.id] !== undefined && <span>{seconds[a.id]} s</span>}
+                </div>
+                {!isDone && <p className={css.job}>{skipped ? "Nothing to fix" : a.job}</p>}
+                <Result agent={a.id} work={work} />
+              </li>
+            )
+          })}
+        </ol>
+        {error && (
+          <div className={css.error} role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => start(work)}>
+              Continue from here
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className={css.stage} aria-label="The app">
+        {app ? (
+          <>
+            <div className={css.bar}>
+              <div role="group" aria-label="What to show">
+                <button type="button" aria-pressed={view === "app"} onClick={() => setView("app")}>
+                  App
+                </button>
+                {work.fix && (
+                  <button type="button" aria-pressed={view === "first"} onClick={() => setView("first")}>
+                    Before the fix
+                  </button>
+                )}
+                <button type="button" aria-pressed={view === "code"} onClick={() => setView("code")}>
+                  Code
+                </button>
+              </div>
+              <a href={`data:text/html;charset=utf-8,${encodeURIComponent(app)}`} download={file}>
+                Download
+              </a>
+            </div>
+            {view === "code" ? (
+              <pre tabIndex={0}>{app}</pre>
+            ) : (
+              <iframe
+                key={view + (work.fix ? "2" : "1")}
+                title={work.lead?.name ?? "The app"}
+                sandbox="allow-scripts allow-forms"
+                srcDoc={forViewing(shown!)}
+              />
+            )}
+          </>
+        ) : (
+          <Sketch work={work} />
+        )}
+      </section>
+    </main>
+  )
+}
+
+function Result({ agent, work }: { agent: AgentId; work: Work }) {
+  if (agent === "lead" && work.lead)
+    return (
+      <p>
+        <b>{work.lead.name}.</b> {work.lead.pitch}
+      </p>
+    )
+  if (agent === "product" && work.product)
+    return (
+      <ul>
+        {work.product.features.map((f) => (
+          <li key={f.title} title={f.detail}>
+            {f.title}
+          </li>
+        ))}
+      </ul>
+    )
+  if (agent === "design" && work.design)
+    return (
+      <>
+        <p>{work.design.idea}</p>
+        <div className={css.colors}>
+          {Object.entries(work.design.colors).map(([name, color]) => (
+            <i key={name} title={`${name} ${color}`} style={{ background: color }} />
+          ))}
+        </div>
+      </>
+    )
+  if (agent === "build" && work.build) return <p>Wrote {work.build.split("\n").length} lines</p>
+  if (agent === "test" && (work.tryOut || work.test))
+    return (
+      <>
+        {work.tryOut && (
+          <p>
+            Filled {plural(work.tryOut.fields, "field")}, pressed {plural(work.tryOut.buttons, "button")}, saw{" "}
+            {work.tryOut.errors.length ? plural(work.tryOut.errors.length, "error") : "no errors"}
+          </p>
+        )}
+        {work.test && (
+          <ul className={css.checks}>
+            {work.test.checks.map((c) => (
+              <li key={c.feature} data-pass={c.pass} title={c.note}>
+                {c.feature}: {c.pass ? "works" : "has a problem"}
+              </li>
+            ))}
+          </ul>
+        )}
+        {work.test?.problems.map((p) => (
+          <p key={p} className={css.problem}>
+            {p}
+          </p>
+        ))}
+      </>
+    )
+  if (agent === "fix" && work.fix)
+    return (
+      <p>
+        Sent a new version for {plural(work.test?.problems.length ?? 0, "problem")}.
+        {work.tryOutAfter &&
+          ` Used it again: ${work.tryOutAfter.errors.length ? plural(work.tryOutAfter.errors.length, "error") : "no errors"}.`}
+      </p>
+    )
+  return null
+}
+
+/** The designer's plan drawn as a rough screen until the real app is ready. */
+function Sketch({ work }: { work: Work }) {
+  const d = work.design
+  if (!d) return <p className={css.empty}>The app will appear here.</p>
+  return (
+    <div className={css.sketch} style={{ background: d.colors.background, color: d.colors.text }}>
+      <p>The designer&apos;s plan</p>
+      {d.parts.map((p) => (
+        <div key={p.name} style={{ background: d.colors.surface, borderColor: d.colors.accent }}>
+          <strong>{p.name}</strong>
+          <span>{p.holds}</span>
+        </div>
+      ))}
+    </div>
+  )
+}

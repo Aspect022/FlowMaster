@@ -5,116 +5,55 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16.0-black?logo=next.js)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python)
 
-**AI-Powered Multi-Agent Product Development System**
+**Write one sentence. Five AI agents plan, design, write, test and fix a small web app.**
 
-**InfinityAI** is an autonomous platform that simulates an entire engineering organization through specialized AI agents. Transform product ideas into complete deliverables including requirements documents, wireframes, functional code, and test reports—all in a single session.
+[![Watch the demo](Docs/cover.webp)](https://github.com/Aspect022/FlowMaster/releases/tag/demo-video)
 
----
+[Try it](https://flow-master-six.vercel.app/studio) · [Watch the demo](https://github.com/Aspect022/FlowMaster/releases/tag/demo-video)
 
-## 📋 Table of Contents
+## What it does
 
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-- [Architecture](#-architecture)
-- [Getting Started](#-getting-started)
-- [Deployment](#-deployment)
-- [Documentation](#-documentation)
-- [Contributing](#-contributing)
-- [License](#-license)
+| Step | Who | What happens |
+|---|---|---|
+| 1 | Project lead | Turns your sentence into a short brief |
+| 2 | Product manager | Picks the four features that matter most |
+| 3 | Designer | Chooses the look, the colors and the parts of the screen |
+| 4 | Engineer | Writes the app as one HTML page |
+| 5 | Your browser | Fills the fields and presses the buttons in a sealed frame, and notes every error (no AI) |
+| 6 | Tester | Reads the code and those errors, and checks each feature |
+| 7 | Engineer | Fixes the problems. Skipped if there are none |
 
----
+Each agent is a separate request that gets the work of the agents before it. You can compare the app before and after the
+fix, read its code and download it.
 
-## 🌟 Overview
+The studio also has three saved builds that play without an AI key. Their answers were made earlier with Claude; the app
+and its browser test run live.
 
-Traditional product development requires coordinating multiple teams across design, engineering, and QA. InfinityAI orchestrates a team of specialized AI agents (CEO, Product Manager, Engineers, Designers, QA) that collaboratively produce complete product deliverables autonomously, reducing development cycles from **weeks to hours**.
+## Limits
 
-### The Team
+- It builds small one-page apps: no server, accounts or database, and nothing is kept after a reload.
+- AI can still miss a bug. Try the app before you rely on it.
+- The hourly limit per visitor is kept in memory, so it resets when the server restarts.
 
-| Agent | Role | Responsibility |
-|-------|------|----------------|
-| **CEO** | Strategy | Defines product vision, target market, and success metrics. |
-| **PM** | Requirements | Creates comprehensive Product Requirements Documents (PRDs). |
-| **Designer** | UI/UX | Generates visual wireframes and data-driven user flows. |
-| **Frontend** | Engineering | Writes production-ready Next.js/React code. |
-| **Backend** | Engineering | Develops scalable FastAPI endpoints and logic. |
-| **QA** | Testing | Writes automated test suites and validation scripts. |
-| **Critic** | Review | Provides constructive feedback on all artifacts. |
+## How it is made
 
----
+- `Frontend/lib/studio/agents.ts`: what each agent is asked, and the check on its answer
+- `Frontend/lib/studio/try-out.ts`: the sealed frame and the robot that uses the app
+- `Frontend/app/api/agent/route.ts`: one request to the AI model (Gemini by default)
+- `Frontend/components/studio/`: the page
 
-## ✨ Key Features
+The first version, a simulated workflow with sample wireframes, is still in `Frontend/app/workflow` and `Backend/`. The
+studio does not use it.
 
--   **🎤 Multimodal Input**: Describe ideas via text, voice, or upload sketches.
--   **🤖 Hierarchical Orchestration**: Agents delegate tasks and collaborate efficiently.
--   **📊 Real-time Visualization**: Watch the agents "think" and work in a live workflow view.
--   **📦 Complete Deliverables**: Get PRDs, Code, Wireframes, and Tests in one go.
--   **🧠 Memory System**: Agents remember past context and improve over time (Vector DB).
--   **🔄 Iterative Refinement**: Built-in review loops to polish outputs before finalization.
+## Run it
 
----
-
-## 🏗️ Architecture
-
-The system consists of a **Next.js 16** frontend and a **FastAPI** backend, powered by **Google Gemini** LLMs.
-
-```mermaid
-graph TD
-    User[User] -->|Input Idea| Frontend[Next.js Frontend]
-    Frontend -->|API Request| Backend[FastAPI Backend]
-    Backend -->|Orchestrate| Orchestra[FlowMaster Crew]
-    Orchestra -->|Delegate| CEO[CEO Agent]
-    Orchestra -->|Delegate| PM[PM Agent]
-    Orchestra -->|Delegate| Devs[Dev Agents]
-    Devs -->|Generate| Code[Code Artifacts]
-    PM -->|Generate| PRD[PRD Document]
-    Backend -->|Store/Retrieve| Chroma[ChromaDB (Memory)]
-    Backend -->|LLM Calls| Gemini[Google Gemini API]
+```bash
+cd Frontend
+npm install
+cp .env.example .env.local   # add GEMINI_API_KEY for new builds
+npm run dev                  # http://localhost:3000/studio
+npm test
 ```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
--   **Node.js** 20+
--   **Python** 3.11+
--   **Google API Key** (for LLM access)
-
-### Frontend Setup
-
-1.  Navigate to `Frontend/`:
-    ```bash
-    cd Frontend
-    pnpm install
-    ```
-2.  Setup Environment:
-    ```bash
-    cp .env.example .env.local
-    # Edit .env.local with your keys
-    ```
-3.  Run Dev Server:
-    ```bash
-    pnpm dev
-    ```
-
-### Backend Setup
-
-1.  Navigate to `Backend/`:
-    ```bash
-    cd Backend
-    python -m venv venv
-    source venv/bin/activate  # or .\venv\Scripts\activate on Windows
-    pip install -r ../requirements.txt
-    ```
-2.  Setup Environment:
-    Create `.env` file with `GOOGLE_API_KEY`.
-3.  Run Server:
-    ```bash
-    python main.py
-    ```
-
----
 
 ## 🚢 Deployment
 
@@ -125,14 +64,10 @@ The frontend is optimized for deployment on [Vercel](https://vercel.com).
 1.  Fork this repository.
 2.  Import the project to Vercel.
 3.  Set the **Root Directory** to `Frontend`.
-4.  Add your `GOOGLE_API_KEY` to the Environment Variables.
+4.  Add your `GEMINI_API_KEY` to the Environment Variables.
 5.  Deploy!
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAspect022%2FFlowMaster&env=GOOGLE_API_KEY&root-directory=Frontend)
-
-### 🔙 Backend (Cloud Run / Render)
-
-The backend can be containerized using the provided `Dockerfile` (in `Backend/`) and deployed to services like Google Cloud Run, Render, or Railway.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAspect022%2FFlowMaster&env=GEMINI_API_KEY&root-directory=Frontend)
 
 ---
 

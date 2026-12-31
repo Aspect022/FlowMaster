@@ -10,7 +10,7 @@ export default function Header() {
   const router = useRouter()
 
   const isHome = pathname === "/"
-  const isIdeas = pathname === "/ideas"
+  const isIdeas = pathname === "/ideas" || pathname === "/studio"
   const isWorkflow = pathname === "/workflow"
 
   return (
@@ -52,20 +52,20 @@ export default function Header() {
 
           {!isIdeas && !isWorkflow && (
             <Button
-              onClick={() => router.push("/ideas")}
+              onClick={() => router.push("/studio")}
               className="bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
             >
-              Get Started
+              Open the studio
             </Button>
           )}
 
           {isIdeas && (
             <Button
               variant="ghost"
-              onClick={() => router.push("/ideas")}
+              onClick={() => router.push("/studio")}
               className="text-cyan-400 font-semibold hover:bg-cyan-500/10 rounded-lg transition-all"
             >
-              Create Workflow
+              Studio
             </Button>
           )}
 
@@ -73,13 +73,13 @@ export default function Header() {
             <div className="flex gap-2">
               <Button
                 variant="ghost"
-                onClick={() => router.push("/ideas")}
+                onClick={() => router.push("/studio")}
                 className="text-text-secondary hover:text-foreground hover:bg-white/5 transition-all rounded-lg"
               >
                 Back
               </Button>
               <Button
-                onClick={() => router.push("/ideas")}
+                onClick={() => router.push("/studio")}
                 className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
               >
                 New Workflow

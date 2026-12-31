@@ -47,19 +47,18 @@ export default function Home() {
             <div className="space-y-4">
               <h1 className="text-4xl md:text-7xl font-bold text-balance leading-tight">
                 <span className="bg-gradient-to-r from-cyan-400 to-cyan-500 bg-clip-text text-transparent">
-                  Transform Ideas Into Workflows
+                  Five AI agents build your app idea
                 </span>
               </h1>
               <p className="text-lg md:text-2xl text-text-secondary text-balance max-w-3xl mx-auto leading-relaxed">
-                Describe your ideas in natural language. Let AI automate your workflow generation, and watch your
-                productivity soar.
+                Write one sentence. Watch them plan it, design it, write it, use it and fix it. Then download the working page.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
-              <Link href="/ideas">
+              <Link href="/studio">
                 <StarBorder color="#00d4ff" speed="6s">
-                  Get Started
+                  Open the studio
                   <ArrowRight className="w-5 h-5 ml-2 inline" />
                 </StarBorder>
               </Link>
@@ -71,40 +70,36 @@ export default function Home() {
           <ScrollStack useWindowScroll={true}>
             <ScrollStackItem itemClassName="bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border border-cyan-500/30">
               <div className="h-full flex flex-col justify-center">
-                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">Instant Generation</h3>
+                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">They plan first</h3>
                 <p className="text-xl text-text-secondary">
-                  Create complete workflows in seconds. Our advanced AI analyzes your requirements and generates
-                  optimized solutions instantly.
+                  A lead decides what the product is, a product manager picks four features, and a designer chooses the look and layout.
                 </p>
               </div>
             </ScrollStackItem>
 
             <ScrollStackItem itemClassName="bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/30">
               <div className="h-full flex flex-col justify-center">
-                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">AI Powered</h3>
+                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">The engineer builds it</h3>
                 <p className="text-xl text-text-secondary">
-                  Multi-agent AI collaboration that thinks like humans. Each specialist agent contributes their
-                  expertise to perfect your workflow.
+                  It reads the whole plan and writes a complete page that runs in your browser, not a mockup.
                 </p>
               </div>
             </ScrollStackItem>
 
             <ScrollStackItem itemClassName="bg-gradient-to-br from-pink-500/20 to-blue-500/20 border border-pink-500/30">
               <div className="h-full flex flex-col justify-center">
-                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">Beautiful UI</h3>
+                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">The browser really uses it</h3>
                 <p className="text-xl text-text-secondary">
-                  Stunning visual workflows with real-time collaboration logs. Watch your ideas transform with
-                  beautiful, interactive interfaces.
+                  Every field gets filled and every button gets pressed in a sealed frame. The tester gets the errors along with the code.
                 </p>
               </div>
             </ScrollStackItem>
 
             <ScrollStackItem itemClassName="bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-blue-500/30">
               <div className="h-full flex flex-col justify-center">
-                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">Smart Iteration</h3>
+                <h3 className="text-4xl md:text-5xl font-bold text-white mb-4">Then it gets fixed</h3>
                 <p className="text-xl text-text-secondary">
-                  Provide feedback and watch agents regenerate solutions. Iteratively refine your workflows until
-                  they're perfect.
+                  The engineer goes through what the tester found and sends a new version. You can compare it with the first one.
                 </p>
               </div>
             </ScrollStackItem>

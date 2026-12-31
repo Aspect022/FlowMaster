@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import Groq from "groq-sdk"
 
 const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY!,
+  apiKey: process.env.GROQ_API_KEY || "not-set", // the build must not fail without a key
 })
 
 export async function POST(request: NextRequest) {

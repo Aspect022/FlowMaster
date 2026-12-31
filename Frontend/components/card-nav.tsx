@@ -218,7 +218,7 @@ const CardNav: React.FC<CardNavProps> = ({
             </div>
           </Link>
 
-          <Link href="/ideas">
+          <Link href="/studio">
             <button
               type="button"
               className="flex items-center justify-center h-10 w-10 rounded-lg border-2 transition-all duration-300 hover:shadow-[0_0_15px_rgba(0,212,255,0.3)] hover:bg-[#00d4ff]/10"

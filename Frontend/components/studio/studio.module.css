@@ -1,0 +1,337 @@
+.start,
+.room {
+  --line: rgba(255, 255, 255, 0.14);
+  --soft: #a9b4c6;
+  --cyan: #00d4ff;
+  --ok: #34d399;
+  --bad: #fbbf24;
+  position: relative;
+  z-index: 1;
+  color: #e9edf5;
+}
+.start button,
+.room button,
+.room a {
+  font: inherit;
+  cursor: pointer;
+}
+.start :focus-visible,
+.room :focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* Before a build */
+.start {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 128px 20px 72px;
+}
+.start h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lede {
+  margin: 18px 0 36px;
+  max-width: 58ch;
+  color: var(--soft);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.start label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.start textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #17172a;
+  color: inherit;
+  font: inherit;
+  font-size: 1.125rem;
+}
+.start textarea::placeholder {
+  color: #8d99ad;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  color: var(--soft);
+}
+.primary {
+  flex: none;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--cyan);
+  color: #06121a;
+  font-weight: 700 !important;
+}
+.primary:disabled {
+  background: #2b3147;
+  color: #a9b4c6;
+  cursor: not-allowed !important;
+}
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.ideas button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--soft);
+  text-align: left;
+}
+.ideas button:hover {
+  border-color: var(--cyan);
+  color: #fff;
+}
+.examples {
+  margin-top: 56px;
+}
+.examples h2 {
+  margin-bottom: 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.examples button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 16px 4px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.examples button:hover strong {
+  color: var(--cyan);
+}
+.examples span {
+  color: var(--soft);
+}
+
+/* During and after a build */
+.room {
+  display: grid;
+  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+  gap: 28px;
+  padding: 92px 28px 28px;
+}
+.back {
+  margin-bottom: 14px;
+  padding: 6px 0;
+  color: var(--cyan);
+}
+.team h1 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.saved {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.team ol {
+  margin-top: 20px;
+}
+.team ol > li {
+  position: relative;
+  padding: 0 0 20px 26px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #cfd6e3;
+  overflow-wrap: anywhere;
+}
+.team ol > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #5b667c;
+  border-radius: 50%;
+}
+.team ol > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 22px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--line);
+}
+.team li[data-state="done"]::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+.team li[data-state="now"]::before {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  animation: beat 1.1s ease-in-out infinite alternate;
+}
+.team li[data-state="next"],
+.team li[data-state="skipped"] {
+  color: #94a0b5;
+}
+@keyframes beat {
+  to {
+    box-shadow: 0 0 0 6px rgba(0, 212, 255, 0.22);
+  }
+}
+.who {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.who strong {
+  color: #fff;
+  font-weight: 600;
+}
+.who span {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.team li ul {
+  margin-top: 2px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.checks li[data-pass="true"]::marker {
+  color: var(--ok);
+}
+.checks li[data-pass="false"]::marker {
+  color: var(--bad);
+}
+.problem {
+  margin-top: 6px;
+  color: var(--bad);
+}
+.colors {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.colors i {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 7px;
+}
+.error {
+  padding: 14px 16px;
+  border: 1px solid var(--bad);
+  border-radius: 12px;
+}
+.error button {
+  margin-top: 8px;
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.stage {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 120px);
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #17172a;
+  overflow: hidden;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.bar button,
+.bar a {
+  display: inline-block;
+  padding: 7px clamp(7px, 1vw, 12px);
+  border-radius: 8px;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.bar button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.bar a {
+  color: var(--cyan);
+  font-weight: 600;
+}
+.stage iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+.stage pre {
+  flex: 1;
+  margin: 0;
+  padding: 18px;
+  overflow: auto;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.empty {
+  margin: auto;
+  color: var(--soft);
+}
+.sketch {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px;
+  overflow: auto;
+}
+.sketch > div {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 14px 20px;
+  border: 2px dashed;
+  border-radius: 12px;
+}
+
+@media (max-width: 860px) {
+  .room {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 18px;
+  }
+  .stage {
+    position: static;
+    height: 80vh;
+  }
+  /* The finished app comes before the long list of notes. */
+  .room:has(iframe, pre) .stage {
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team li::before {
+    animation: none !important;
+  }
+}

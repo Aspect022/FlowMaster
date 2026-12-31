@@ -7,6 +7,7 @@
   "license": "MIT",
   "scripts": {
     "build": "next build",
+    "test": "node --experimental-strip-types --test lib/studio/agents.test.mjs",
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start"
@@ -58,7 +59,7 @@
     "jspdf": "^3.0.3",
     "lenis": "latest",
     "lucide-react": "^0.454.0",
-    "next": "15.5.8",
+    "next": "^15.5.31",
     "next-themes": "latest",
     "react": "19.2.0",
     "react-day-picker": "latest",
