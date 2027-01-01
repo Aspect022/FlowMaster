@@ -217,6 +217,7 @@ export function Studio() {
                 key={view + (work.fix ? "2" : "1")}
                 title={work.lead?.name ?? "The app"}
                 sandbox="allow-scripts allow-forms"
+                style={{ background: work.design?.colors.background ?? "#fff" }}
                 srcDoc={forViewing(shown!)}
               />
             )}

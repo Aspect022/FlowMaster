@@ -283,7 +283,6 @@
   flex: 1;
   width: 100%;
   border: 0;
-  background: #fff;
 }
 .stage pre {
   flex: 1;
@@ -306,11 +305,10 @@
   overflow: auto;
 }
 .sketch > div {
-  flex: 1;
+  flex: 1 0 auto;
   display: grid;
   align-content: center;
   gap: 4px;
-  min-height: 72px;
   padding: 14px 20px;
   border: 2px dashed;
   border-radius: 12px;
