@@ -20,9 +20,9 @@ export async function POST(request: NextRequest) {
           content: `User's request: ${userPrompt}\n\nThink out loud about how you will approach this task. Show your reasoning process in a continuous stream of thoughts.`
         }
       ],
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       temperature: 0.8,
-      max_tokens: 500,
+      max_tokens: 1200,
     })
 
     const thinking = completion.choices[0]?.message?.content || "Thinking about the task..."
