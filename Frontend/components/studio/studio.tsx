@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AGENTS, type AgentId, type Work } from "@/lib/studio/agents"
+import { AGENTS, latestApp, MAX_ASK, type AgentId, type Change, type Work } from "@/lib/studio/agents"
 import { forViewing, tryApp } from "@/lib/studio/try-out"
 import css from "./studio.module.css"
 
@@ -9,6 +9,8 @@ interface Example {
   title: string
   work: Work
   seconds: Partial<Record<AgentId, number>>
+  /** Changes that were asked for earlier and can be replayed without a key. */
+  changes?: Pick<Change, "ask" | "html" | "seconds">[]
 }
 
 const IDEAS = [
@@ -19,11 +21,11 @@ const IDEAS = [
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
-async function askAgent(agent: AgentId, work: Work) {
+async function askAgent(agent: AgentId | "change", work: Work, more = {}) {
   const response = await fetch("/api/agent", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ agent, work }),
+    body: JSON.stringify({ agent, work, ...more }),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.error ?? "The server did not answer.")
@@ -40,6 +42,10 @@ export function Studio() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState("")
   const [view, setView] = useState<"app" | "first" | "code">("app")
+  const [savedChanges, setSavedChanges] = useState<Example["changes"]>([])
+  const [ask, setAsk] = useState("")
+  const [changing, setChanging] = useState("")
+  const [changeError, setChangeError] = useState("")
   const run = useRef(0)
 
   useEffect(() => {
@@ -55,6 +61,9 @@ export function Studio() {
     const times: Example["seconds"] = example ? {} : { ...seconds }
     setError("")
     setSaved(Boolean(example))
+    setSavedChanges(example?.changes ?? (startWork.build ? savedChanges : []))
+    setChanging("")
+    setChangeError("")
     setView("app")
     setWork(w)
     setSeconds(times)
@@ -85,12 +94,50 @@ export function Studio() {
     if (run.current === id) setNow(undefined)
   }
 
+  /** Lets the engineer change the finished app, then uses it again. One more try if the change broke something. */
+  async function change(text: string) {
+    if (!work || changing || !text) return
+    const id = ++run.current
+    const savedChange = savedChanges?.find((c) => c.ask === text)
+    const began = Date.now()
+    setChanging(text)
+    setChangeError("")
+    try {
+      // The notes of the other agents are not needed, so they are not sent.
+      const base: Work = { idea: work.idea, design: work.design, build: latestApp(work) }
+      let html: string = savedChange ? (await wait(1600), savedChange.html) : await askAgent("change", base, { ask: text })
+      if (run.current !== id) return
+      let tryOut = await tryApp(html)
+      if (tryOut.errors.length && !savedChange && run.current === id) {
+        html = await askAgent("change", { ...base, build: html }, { ask: text, errors: tryOut.errors })
+        if (run.current !== id) return
+        tryOut = await tryApp(html)
+      }
+      if (run.current !== id) return
+      const seconds = savedChange?.seconds ?? Math.round((Date.now() - began) / 1000)
+      setWork({ ...work, changes: [...(work.changes ?? []), { ask: text, html, tryOut, seconds }] })
+      setAsk("")
+      setView("app")
+    } catch (e) {
+      if (run.current === id) setChangeError(e instanceof Error ? e.message : "Something went wrong.")
+    }
+    if (run.current === id) setChanging("")
+  }
+
+  function undo() {
+    setWork((w) => w && { ...w, changes: w.changes?.slice(0, -1) })
+    setView("app")
+  }
+
   function leave() {
     run.current++
     setWork(undefined)
     setNow(undefined)
     setSeconds({})
     setError("")
+    setChanging("")
+    setChangeError("")
+    setAsk("")
   }
 
   if (!work)
@@ -150,8 +197,11 @@ export function Studio() {
       </main>
     )
 
-  const app = work.fix ?? work.build
-  const shown = view === "first" ? work.build : app
+  const app = latestApp(work)
+  const changes = work.changes ?? []
+  const before = changes.length ? latestApp({ ...work, changes: changes.slice(0, -1) }) : work.fix && work.build
+  const shown = view === "first" ? before : app
+  const ready = savedChanges?.filter((c) => c.ask !== changing && !changes.some((done) => done.ask === c.ask)) ?? []
   const done = !now && !error
   const file = `${(work.lead?.name ?? "app").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html`
 
@@ -178,7 +228,74 @@ export function Studio() {
               </li>
             )
           })}
+          {changes.map((c, i) => (
+            <li key={i} data-state="done">
+              <div className={css.who}>
+                <strong>Your change</strong>
+                <span>{c.seconds} s</span>
+              </div>
+              <p>{c.ask}</p>
+              <p className={css.job}>
+                Used the app again: {c.tryOut.errors.length ? plural(c.tryOut.errors.length, "error") : "no errors"}
+              </p>
+              {i === changes.length - 1 && !changing && (
+                <button type="button" className={css.undo} onClick={undo}>
+                  Undo
+                </button>
+              )}
+            </li>
+          ))}
+          {changing && (
+            <li data-state="now">
+              <div className={css.who}>
+                <strong>Your change</strong>
+              </div>
+              <p>{changing}</p>
+              <p className={css.job}>The engineer is changing the app</p>
+            </li>
+          )}
         </ol>
+        {done && app && (live || ready.length > 0) && (
+          <form
+            className={css.change}
+            onSubmit={(e) => {
+              e.preventDefault()
+              change(ask.trim())
+            }}
+          >
+            {live ? (
+              <>
+                <label htmlFor="ask">Ask for a change</label>
+                <textarea
+                  id="ask"
+                  rows={2}
+                  maxLength={MAX_ASK}
+                  value={ask}
+                  disabled={Boolean(changing)}
+                  onChange={(e) => setAsk(e.target.value)}
+                  placeholder="Add a button that…"
+                />
+              </>
+            ) : (
+              <p>Ask for a change</p>
+            )}
+            {ready.map((c) => (
+              <button key={c.ask} type="button" className={css.idea} disabled={Boolean(changing)} onClick={() => change(c.ask)}>
+                {c.ask}
+              </button>
+            ))}
+            {changeError && (
+              <p className={css.problem} role="alert">
+                {changeError}
+              </p>
+            )}
+            {live && (
+              <button className={css.primary} disabled={!ask.trim() || Boolean(changing)}>
+                {changing ? "Changing" : "Change it"}
+              </button>
+            )}
+          </form>
+        )}
         {error && (
           <div className={css.error} role="alert">
             <p>{error}</p>
@@ -197,9 +314,9 @@ export function Studio() {
                 <button type="button" aria-pressed={view === "app"} onClick={() => setView("app")}>
                   App
                 </button>
-                {work.fix && (
+                {before && (
                   <button type="button" aria-pressed={view === "first"} onClick={() => setView("first")}>
-                    Before the fix
+                    {changes.length ? "Before the change" : "Before the fix"}
                   </button>
                 )}
                 <button type="button" aria-pressed={view === "code"} onClick={() => setView("code")}>
@@ -214,7 +331,7 @@ export function Studio() {
               <pre tabIndex={0}>{app}</pre>
             ) : (
               <iframe
-                key={view + (work.fix ? "2" : "1")}
+                key={view + (work.fix ? "2" : "1") + changes.length}
                 title={work.lead?.name ?? "The app"}
                 sandbox="allow-scripts allow-forms"
                 style={{ background: work.design?.colors.background ?? "#fff" }}

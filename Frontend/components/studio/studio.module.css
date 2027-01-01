@@ -232,6 +232,44 @@
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 7px;
 }
+.undo {
+  padding: 4px 0;
+  color: var(--cyan);
+}
+.change {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.change label,
+.change > p:first-child {
+  font-weight: 600;
+}
+.change textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #5b667c;
+  border-radius: 10px;
+  background: #17172a;
+  color: inherit;
+  font: inherit;
+}
+.change textarea::placeholder {
+  color: #8d99ad;
+}
+.change .idea {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: #cfd6e3;
+  text-align: left;
+}
+.change .idea:hover:not(:disabled) {
+  border-color: var(--cyan);
+}
 .error {
   padding: 14px 16px;
   border: 1px solid var(--bad);

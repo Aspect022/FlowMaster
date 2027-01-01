@@ -26,6 +26,9 @@
 Each agent is a separate request that gets the work of the agents before it. You can compare the app before and after the
 fix, read its code and download it.
 
+When the app is done, ask for changes in your own words, as often as you like. The engineer changes the app, and the
+browser uses it again. If the change causes errors, the engineer gets one more try. You can undo each change.
+
 The studio also has three saved builds that play without an AI key. Their answers were made earlier with Claude; the app
 and its browser test run live.
 

@@ -28,6 +28,14 @@ export interface Review {
   problems: string[]
 }
 
+/** Something the person asked for after the app was finished. */
+export interface Change {
+  ask: string
+  html: string
+  tryOut: TryOut
+  seconds: number
+}
+
 export interface Work {
   idea: string
   lead?: Brief
@@ -38,7 +46,11 @@ export interface Work {
   fix?: string
   tryOut?: TryOut
   tryOutAfter?: TryOut
+  changes?: Change[]
 }
+
+/** The newest version of the app. */
+export const latestApp = (work: Work) => work.changes?.at(-1)?.html ?? work.fix ?? work.build
 
 export const AGENTS: { id: AgentId; name: string; job: string }[] = [
   { id: "lead", name: "Project lead", job: "Decides what the product is" },
@@ -117,9 +129,28 @@ export function promptFor(agent: AgentId, work: Work): { system: string; user: s
   }
 }
 
+export const MAX_ASK = 400
+
+/** Asks the engineer to change the finished app. `errors` is what the browser reported about a first try. */
+export function promptForChange(work: Work, ask: string, errors: string[] = []): { system: string; user: string; html: boolean } {
+  return {
+    html: true,
+    user: [
+      `The idea: ${work.idea}`,
+      work.design && `Plan from the designer:\n${JSON.stringify(work.design)}`,
+      `The app now:\n${latestApp(work)}`,
+      `The person using the app asks for this change: ${ask}`,
+      errors.length > 0 && `The change is already in, but the browser reports these errors. Fix them:\n${errors.map((e) => `- ${e}`).join("\n")}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+    system: `You are the engineer. Make the change the person asks for. Keep everything else working and looking as it does now.\n${APP_RULES}`,
+  }
+}
+
 /** Turns the model's answer into data, or throws if it has the wrong shape. */
-export function readAnswer(agent: AgentId, text: string): unknown {
-  if (agent === "build" || agent === "fix") {
+export function readAnswer(agent: AgentId | "change", text: string): unknown {
+  if (agent === "build" || agent === "fix" || agent === "change") {
     const start = text.search(/<!doctype html|<html/i)
     const end = text.toLowerCase().lastIndexOf("</html>")
     if (start < 0 || end < 0) throw new Error("The engineer's answer was cut off.")

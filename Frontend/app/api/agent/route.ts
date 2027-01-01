@@ -1,4 +1,4 @@
-import { AGENTS, promptFor, readAnswer, type AgentId, type Work } from "@/lib/studio/agents"
+import { AGENTS, latestApp, MAX_ASK, promptFor, promptForChange, readAnswer, type AgentId, type Work } from "@/lib/studio/agents"
 
 export const maxDuration = 120
 
@@ -30,18 +30,23 @@ export async function POST(request: Request) {
 
   const body = await request.text()
   if (body.length > 200_000) return Response.json({ error: "That is too much text." }, { status: 413 })
-  let agent: AgentId, work: Work
+  let agent: AgentId | "change", work: Work, ask: string, errors: unknown
   try {
-    ;({ agent, work } = JSON.parse(body))
+    ;({ agent, work, ask, errors } = JSON.parse(body))
   } catch {
     return Response.json({ error: "The request could not be read." }, { status: 400 })
   }
-  if (!AGENTS.some((a) => a.id === agent) || typeof work?.idea !== "string" || !work.idea.trim() || work.idea.length > 600)
+  if ((agent !== "change" && !AGENTS.some((a) => a.id === agent)) || typeof work?.idea !== "string" || !work.idea.trim() || work.idea.length > 600)
     return Response.json({ error: "Describe your idea in up to 600 characters." }, { status: 400 })
+  if (agent === "change" && (typeof ask !== "string" || !ask.trim() || ask.length > MAX_ASK || !latestApp(work)))
+    return Response.json({ error: `Describe the change in up to ${MAX_ASK} characters.` }, { status: 400 })
   if (!allowed(request.headers.get("x-forwarded-for")?.split(",")[0] ?? "local"))
     return Response.json({ error: "You have reached the limit for this hour. Try again later." }, { status: 429 })
 
-  const { system, user, html } = promptFor(agent, work)
+  const { system, user, html } =
+    agent === "change"
+      ? promptForChange(work, ask, Array.isArray(errors) ? errors.slice(0, 8).map(String) : [])
+      : promptFor(agent, work)
   let reason = ""
   // One more try if the answer is cut off or has the wrong shape.
   for (let attempt = 0; attempt < 2; attempt++) {
