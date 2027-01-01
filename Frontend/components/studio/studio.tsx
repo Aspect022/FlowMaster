@@ -47,6 +47,7 @@ export function Studio() {
   const [changing, setChanging] = useState("")
   const [changeError, setChangeError] = useState("")
   const run = useRef(0)
+  const stage = useRef<HTMLElement>(null)
 
   useEffect(() => {
     fetch("/api/agent").then((r) => r.json()).then((d) => setLive(d.live)).catch(() => setLive(false))
@@ -118,6 +119,8 @@ export function Studio() {
       setWork({ ...work, changes: [...(work.changes ?? []), { ask: text, html, tryOut, seconds }] })
       setAsk("")
       setView("app")
+      // On a phone the app is above the form, out of sight.
+      stage.current?.scrollIntoView({ block: "nearest" })
     } catch (e) {
       if (run.current === id) setChangeError(e instanceof Error ? e.message : "Something went wrong.")
     }
@@ -306,7 +309,7 @@ export function Studio() {
         )}
       </section>
 
-      <section className={css.stage} aria-label="The app">
+      <section className={css.stage} aria-label="The app" ref={stage}>
         {app ? (
           <>
             <div className={css.bar}>
