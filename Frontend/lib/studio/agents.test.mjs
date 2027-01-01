@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { AGENTS, latestApp, promptFor, promptForChange, readAnswer } from "./agents.ts"
+import { AGENTS, cleanLikes, latestApp, promptFor, promptForChange, promptForLearning, readAnswer } from "./agents.ts"
 import { forViewing } from "./try-out.ts"
 
 const page = "<!doctype html><html><head><title>A</title></head><body>Hi</body></html>"
@@ -35,6 +35,21 @@ test("a change starts from the newest version", () => {
 test("every saved change is a complete page", () => {
   for (const { changes } of JSON.parse(readFileSync(new URL("../../public/studio/examples.json", import.meta.url))))
     for (const { ask, html } of changes ?? []) assert.ok(ask && readAnswer("change", html) === html)
+})
+test("the designer and the engineer follow what the person likes, the lead does not need it", () => {
+  const work = { idea: "x", build: page, likes: ["Large numbers"] }
+  for (const id of ["design", "build", "fix"]) assert.ok(promptFor(id, work).user.includes("- Large numbers"), id)
+  assert.ok(!promptFor("lead", work).user.includes("Large numbers"))
+  assert.ok(!promptFor("build", { ...work, likes: [] }).user.includes("earlier apps"))
+})
+test("only short, different texts are remembered", () => {
+  assert.deepEqual(cleanLikes(["a", " a ", "", 3, null, "b"]), ["a", "b"])
+  assert.deepEqual(cleanLikes("a"), [])
+  assert.equal(cleanLikes(["x".repeat(500)])[0].length, 160)
+  assert.equal(cleanLikes(Array.from({ length: 30 }, (_, i) => `wish ${i}`)).length, 12)
+  assert.equal(readAnswer("learn", '{"like": " Large text "}'), "Large text")
+  assert.equal(readAnswer("learn", '{"like": ""}'), "")
+  assert.ok(promptForLearning("bigger", ["Dark colors"]).user.includes("- Dark colors"))
 })
 test("every saved build is complete", () => {
   for (const { work } of JSON.parse(readFileSync(new URL("../../public/studio/examples.json", import.meta.url))))

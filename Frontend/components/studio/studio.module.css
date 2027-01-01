@@ -371,3 +371,41 @@
     animation: none !important;
   }
 }
+
+/* What the team remembers */
+.likes {
+  margin-top: 44px;
+}
+.likes h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.likes > p {
+  margin: 4px 0 12px;
+  color: var(--soft);
+}
+.likes li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--line);
+}
+.likes button {
+  flex: none;
+  color: var(--cyan);
+}
+.offer {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #1d2a44;
+}
+.offer > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}

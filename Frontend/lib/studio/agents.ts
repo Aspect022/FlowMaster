@@ -47,7 +47,18 @@ export interface Work {
   tryOut?: TryOut
   tryOutAfter?: TryOut
   changes?: Change[]
+  /** What the person likes, learned from earlier apps and approved by them. */
+  likes?: string[]
 }
+
+export const MAX_LIKES = 12
+export const MAX_LIKE = 160
+
+/** Keeps only usable preferences. They come from the browser, so they are not trusted. */
+export const cleanLikes = (likes: unknown): string[] =>
+  Array.isArray(likes)
+    ? [...new Set(likes.filter((l): l is string => typeof l === "string").map((l) => l.trim().slice(0, MAX_LIKE)))].filter(Boolean).slice(0, MAX_LIKES)
+    : []
 
 /** The newest version of the app. */
 export const latestApp = (work: Work) => work.changes?.at(-1)?.html ?? work.fix ?? work.build
@@ -79,6 +90,9 @@ export function promptFor(agent: AgentId, work: Work): { system: string; user: s
     work.lead && `Brief from the project lead:\n${JSON.stringify(work.lead)}`,
     work.product && `Features from the product manager:\n${JSON.stringify(work.product)}`,
     work.design && `Plan from the designer:\n${JSON.stringify(work.design)}`,
+    (agent === "design" || agent === "build" || agent === "fix") &&
+      work.likes?.length &&
+      `What this person liked in earlier apps. Follow it unless the idea says otherwise:\n${work.likes.map((l) => `- ${l}`).join("\n")}`,
   ]
     .filter(Boolean)
     .join("\n\n")
@@ -148,8 +162,19 @@ export function promptForChange(work: Work, ask: string, errors: string[] = []):
   }
 }
 
+/** Asks what a change says about the person's taste. Most changes are about one app only, and then the answer is empty. */
+export function promptForLearning(ask: string, likes: string[] = []): { system: string; user: string; html: boolean } {
+  return {
+    html: false,
+    user: `The person asked for this change to an app: ${ask}\n\nAlready known about them:\n${likes.map((l) => `- ${l}`).join("\n") || "nothing"}`,
+    system: `You keep notes on how a person likes their apps to look and work. Decide if the change would also be welcome in a completely different app. If so, write it as one general wish, without the topic of this app. If it only makes sense here, or is already known, answer with an empty text. ${json(
+      '{"like": "one wish in at most 12 words, or empty"}',
+    )}`,
+  }
+}
+
 /** Turns the model's answer into data, or throws if it has the wrong shape. */
-export function readAnswer(agent: AgentId | "change", text: string): unknown {
+export function readAnswer(agent: AgentId | "change" | "learn", text: string): unknown {
   if (agent === "build" || agent === "fix" || agent === "change") {
     const start = text.search(/<!doctype html|<html/i)
     const end = text.toLowerCase().lastIndexOf("</html>")
@@ -157,6 +182,7 @@ export function readAnswer(agent: AgentId | "change", text: string): unknown {
     return text.slice(start, end + 7)
   }
   const data = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1))
+  if (agent === "learn") return typeof data.like === "string" ? data.like.trim().slice(0, MAX_LIKE) : ""
   const ok = {
     lead: () => data.name && data.pitch && data.goal,
     product: () => Array.isArray(data.features) && data.features.length > 0,

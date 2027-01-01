@@ -11,6 +11,7 @@ const STEPS = [
   ["Browser", "Fills the fields and presses the buttons in a sealed frame, and notes every error. No AI in this step."],
   ["Tester", "Reads the code and those errors, and checks each feature the product manager asked for."],
   ["Engineer again", "Fixes the problems. If there are none, this step is skipped."],
+  ["You", "Ask for changes. If you agree, the team remembers what you like, such as a dark background, for your next app."],
 ]
 
 export default function LearnPage() {

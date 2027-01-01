@@ -29,6 +29,10 @@ fix, read its code and download it.
 When the app is done, ask for changes in your own words, as often as you like. The engineer changes the app, and the
 browser uses it again. If the change causes errors, the engineer gets one more try. You can undo each change.
 
+After a change, the team asks if it should remember something about your taste, such as "Dark background". If you agree, the
+designer and the engineer follow it in your next app. You can see the list on the first page and remove anything from it. It
+is kept in your browser only.
+
 The studio also has three saved builds that play without an AI key. Their answers were made earlier with Claude; the app
 and its browser test run live.
 

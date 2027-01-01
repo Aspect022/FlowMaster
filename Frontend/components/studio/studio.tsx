@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AGENTS, latestApp, MAX_ASK, type AgentId, type Change, type Work } from "@/lib/studio/agents"
+import { AGENTS, cleanLikes, latestApp, MAX_ASK, type AgentId, type Change, type Work } from "@/lib/studio/agents"
 import { forViewing, tryApp } from "@/lib/studio/try-out"
 import css from "./studio.module.css"
 
@@ -10,8 +10,10 @@ interface Example {
   work: Work
   seconds: Partial<Record<AgentId, number>>
   /** Changes that were asked for earlier and can be replayed without a key. */
-  changes?: Pick<Change, "ask" | "html" | "seconds">[]
+  changes?: (Pick<Change, "ask" | "html" | "seconds"> & { like?: string })[]
 }
+
+const MEMORY = "infinityai-likes"
 
 const IDEAS = [
   "Split a restaurant bill when everyone ate different things",
@@ -21,7 +23,7 @@ const IDEAS = [
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
-async function askAgent(agent: AgentId | "change", work: Work, more = {}) {
+async function askAgent(agent: AgentId | "change" | "learn", work: Work, more = {}) {
   const response = await fetch("/api/agent", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -46,14 +48,27 @@ export function Studio() {
   const [ask, setAsk] = useState("")
   const [changing, setChanging] = useState("")
   const [changeError, setChangeError] = useState("")
+  const [likes, setLikes] = useState<string[]>([])
+  const [offer, setOffer] = useState("")
   const run = useRef(0)
   const stage = useRef<HTMLElement>(null)
 
   useEffect(() => {
     fetch("/api/agent").then((r) => r.json()).then((d) => setLive(d.live)).catch(() => setLive(false))
     fetch("/studio/examples.json").then((r) => r.json()).then(setExamples).catch(() => {})
+    try {
+      setLikes(cleanLikes(JSON.parse(localStorage.getItem(MEMORY) ?? "[]")))
+    } catch {} // Private windows can block storage. Then nothing is remembered.
     return () => void run.current++
   }, [])
+
+  function keep(next: string[]) {
+    const clean = cleanLikes(next)
+    setLikes(clean)
+    try {
+      localStorage.setItem(MEMORY, JSON.stringify(clean))
+    } catch {}
+  }
 
   /** Runs the whole team. With an example, its saved answers are used and nothing is sent. */
   async function start(startWork: Work, example?: Example) {
@@ -65,6 +80,7 @@ export function Studio() {
     setSavedChanges(example?.changes ?? (startWork.build ? savedChanges : []))
     setChanging("")
     setChangeError("")
+    setOffer("")
     setView("app")
     setWork(w)
     setSeconds(times)
@@ -103,6 +119,7 @@ export function Studio() {
     const began = Date.now()
     setChanging(text)
     setChangeError("")
+    setOffer("")
     try {
       // The notes of the other agents are not needed, so they are not sent.
       const base: Work = { idea: work.idea, design: work.design, build: latestApp(work) }
@@ -121,6 +138,9 @@ export function Studio() {
       setView("app")
       // On a phone the app is above the form, out of sight.
       stage.current?.scrollIntoView({ block: "nearest" })
+      // Only a suggestion. Nothing is remembered until the person agrees.
+      const learn = savedChange ? Promise.resolve(savedChange.like ?? "") : askAgent("learn", { idea: work.idea, likes }, { ask: text })
+      learn.then((like) => run.current === id && like && !likes.includes(like) && setOffer(like)).catch(() => {})
     } catch (e) {
       if (run.current === id) setChangeError(e instanceof Error ? e.message : "Something went wrong.")
     }
@@ -130,6 +150,7 @@ export function Studio() {
   function undo() {
     setWork((w) => w && { ...w, changes: w.changes?.slice(0, -1) })
     setView("app")
+    setOffer("")
   }
 
   function leave() {
@@ -141,6 +162,7 @@ export function Studio() {
     setChanging("")
     setChangeError("")
     setAsk("")
+    setOffer("")
   }
 
   if (!work)
@@ -154,7 +176,7 @@ export function Studio() {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (idea.trim() && live) start({ idea: idea.trim() })
+            if (idea.trim() && live) start({ idea: idea.trim(), likes })
           }}
         >
           <label htmlFor="idea">Your idea</label>
@@ -181,6 +203,22 @@ export function Studio() {
               </button>
             ))}
           </div>
+        )}
+        {likes.length > 0 && (
+          <section className={css.likes}>
+            <h2>What the team knows about you</h2>
+            <p>New builds follow this. It is kept in this browser only.</p>
+            <ul>
+              {likes.map((l) => (
+                <li key={l}>
+                  {l}
+                  <button type="button" aria-label={`Forget: ${l}`} onClick={() => keep(likes.filter((x) => x !== l))}>
+                    Forget
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {examples.length > 0 && (
           <section className={css.examples}>
@@ -216,6 +254,7 @@ export function Studio() {
         </button>
         <h1>{work.idea}</h1>
         {saved && <p className={css.saved}>Saved build. The answers were made earlier with Claude. The app and its test run now.</p>}
+        {!!work.likes?.length && <p className={css.saved}>Following what you like: {work.likes.join(" · ")}</p>}
         <ol aria-live="polite">
           {AGENTS.map((a) => {
             const isDone = Boolean(work[a.id])
@@ -258,6 +297,29 @@ export function Studio() {
             </li>
           )}
         </ol>
+        {offer && (
+          <div className={css.offer} role="status">
+            <p>Remember this for your next app?</p>
+            <p>
+              <b>{offer}</b>
+            </p>
+            <div>
+              <button
+                type="button"
+                className={css.primary}
+                onClick={() => {
+                  keep([...likes, offer])
+                  setOffer("")
+                }}
+              >
+                Remember
+              </button>
+              <button type="button" className={css.undo} onClick={() => setOffer("")}>
+                No
+              </button>
+            </div>
+          </div>
+        )}
         {done && app && (live || ready.length > 0) && (
           <form
             className={css.change}
