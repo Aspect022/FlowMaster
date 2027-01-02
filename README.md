@@ -7,9 +7,9 @@
 
 **Write one sentence. Five AI agents plan, design, write, test and fix a small web app.**
 
-[![Watch the demo](Docs/cover.webp)](https://github.com/Aspect022/FlowMaster/releases/tag/demo-video)
+[![Watch the demo](Docs/cover.webp)](https://jayeshrl.vercel.app/projects?project=infinityai)
 
-[Try it](https://flow-master-six.vercel.app/studio) · [Watch the demo](https://github.com/Aspect022/FlowMaster/releases/tag/demo-video)
+[Try it](https://flow-master-six.vercel.app/studio) · [Watch the demo](https://jayeshrl.vercel.app/projects?project=infinityai)
 
 ## What it does
 
